@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { useTaskly } from '../context/TasklyContext';
 import { BrandLogo } from '../components/BrandLogo';
-import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Button, Card, Input } from '../components/ui';
 import {
   getLockoutStatus,
@@ -25,7 +24,6 @@ import {
   isValidName,
   loadUsers,
   validatePasswordPolicy,
-  type GoogleJwtPayload,
 } from '../utils/auth';
 
 type AuthTab = 'signin' | 'signup';
@@ -36,10 +34,8 @@ export const LoginPage: React.FC = () => {
     toggleTheme,
     authAlert,
     clearAuthAlert,
-    setAuthAlert,
     signInWithPassword,
     signUpWithPassword,
-    signInWithGoogle,
   } = useTaskly();
 
   const hasLocalUsers = useMemo(() => loadUsers().length > 0, []);
@@ -106,18 +102,6 @@ export const LoginPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleGoogleVerified = (payload: GoogleJwtPayload) => {
-    signInWithGoogle(payload, rememberMe);
-  };
-
-  const handleGoogleError = (message: string) => {
-    setAuthAlert({
-      type: 'danger',
-      title: 'Google verification failed',
-      message,
-    });
   };
 
   const alertStyles = {
@@ -197,7 +181,7 @@ export const LoginPage: React.FC = () => {
               <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
                 {tab === 'signin'
                   ? 'Verify your identity to access your workspace.'
-                  : 'Register with a strong password or verified Google account.'}
+                  : 'Register with your email and a strong password.'}
               </p>
             </div>
 
@@ -254,21 +238,6 @@ export const LoginPage: React.FC = () => {
                 </button>
               </div>
             )}
-
-            {/* Google Sign-In Section */}
-            <GoogleSignInButton
-              theme={state.settings.theme}
-              onVerified={handleGoogleVerified}
-              onError={handleGoogleError}
-            />
-
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-[var(--border-color)]" />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                or with email
-              </span>
-              <div className="h-px flex-1 bg-[var(--border-color)]" />
-            </div>
 
             {/* Email / Password Form */}
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
@@ -465,7 +434,7 @@ export const LoginPage: React.FC = () => {
             <div className="flex items-start gap-2 rounded-[10px] bg-[var(--bg-elevated)]/70 px-3 py-2.5 text-[11.5px] text-[var(--text-secondary)]">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
               <span>
-                Passwords are salted and hashed with PBKDF2-SHA256 via Web Crypto API and sessions expire automatically. Note: true cryptographic JWT signature verification and email delivery require a backend server (or Supabase/Firebase Auth).
+                Passwords are salted and hashed with PBKDF2-SHA256 via Web Crypto API and sessions expire automatically. Note: server-side authentication and email verification links require a backend server.
               </span>
             </div>
           </Card>

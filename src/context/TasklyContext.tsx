@@ -32,7 +32,6 @@ import {
   type AuthAlert,
   type AuthSession,
   type AuthUser,
-  type GoogleJwtPayload,
 } from '../utils/auth';
 
 const STORAGE_KEY = 'taskly_workspace_v1';
@@ -127,7 +126,6 @@ interface TasklyContextValue {
     confirmPassword: string,
     rememberMe?: boolean
   ) => Promise<{ ok: boolean; error?: string }>;
-  signInWithGoogle: (payload: GoogleJwtPayload, rememberMe?: boolean) => void;
   logoutModalOpen: boolean;
   requestLogout: () => void;
   closeLogoutModal: () => void;
@@ -578,11 +576,6 @@ export const TasklyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const logout = useCallback(
     (reason: 'manual' | 'expired' = 'manual') => {
-      try {
-        window.google?.accounts?.id?.disableAutoSelect();
-      } catch {
-        // ignore if GIS not loaded
-      }
       clearSession();
       setLogoutModalOpen(false);
       setSession(null);
@@ -674,12 +667,6 @@ export const TasklyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           error: msg,
           lockedSeconds: attempt.locked ? attempt.remainingSeconds : undefined,
         };
-      }
-
-      if (user.provider === 'google' && (!user.passwordHash || !user.passwordSalt)) {
-        const msg = 'This account is linked to Google Sign-In. Please continue with Google.';
-        setAuthAlert({ type: 'warning', title: 'Use Google Sign-In', message: msg });
-        return { ok: false, error: msg };
       }
 
       if (!user.passwordHash || !user.passwordSalt) {
@@ -791,40 +778,6 @@ export const TasklyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [applyUserProfileFromSession, showToast]
   );
 
-  const signInWithGoogle = useCallback(
-    (payload: GoogleJwtPayload, rememberMe = true) => {
-      const cleanEmail = normalizeEmail(payload.email);
-      const displayName =
-        payload.name?.trim() ||
-        [payload.given_name, payload.family_name].filter(Boolean).join(' ').trim() ||
-        cleanEmail.split('@')[0];
-
-      const existing = findUserByEmail(cleanEmail);
-      const user: AuthUser = {
-        id: existing?.id ?? `google_${payload.sub}`,
-        name: displayName,
-        email: cleanEmail,
-        initials: deriveInitials(displayName, cleanEmail),
-        provider: 'google',
-        emailVerified: payload.email_verified === true,
-        googleSub: payload.sub,
-        picture: payload.picture,
-        passwordHash: existing?.passwordHash,
-        passwordSalt: existing?.passwordSalt,
-        createdAt: existing?.createdAt ?? new Date().toISOString(),
-      };
-
-      upsertUser(user);
-      clearFailedAttempts(cleanEmail);
-      const nextSession = createSession(user, rememberMe);
-      applyUserProfileFromSession(user);
-      setSession(nextSession);
-      setAuthAlert(null);
-      showToast(`Google account verified — welcome, ${displayName.split(' ')[0]}!`, 'success');
-    },
-    [applyUserProfileFromSession, showToast]
-  );
-
   const value: TasklyContextValue = {
     state,
     activePage,
@@ -871,7 +824,6 @@ export const TasklyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAuthAlert,
     signInWithPassword,
     signUpWithPassword,
-    signInWithGoogle,
     logoutModalOpen,
     requestLogout,
     closeLogoutModal,

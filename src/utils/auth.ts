@@ -1,4 +1,4 @@
-export type AuthProvider = 'password' | 'google';
+export type AuthProvider = 'password';
 
 export interface AuthUser {
   id: string;
@@ -7,7 +7,6 @@ export interface AuthUser {
   initials: string;
   provider: AuthProvider;
   emailVerified: boolean;
-  googleSub?: string;
   picture?: string;
   passwordHash?: string;
   passwordSalt?: string;
@@ -44,20 +43,6 @@ export interface PasswordValidation {
   score: number; // 0..5
   isValid: boolean;
   label: 'Very weak' | 'Weak' | 'Fair' | 'Strong' | 'Very strong';
-}
-
-export interface GoogleJwtPayload {
-  iss: string;
-  aud: string;
-  sub: string;
-  email: string;
-  email_verified: boolean;
-  name?: string;
-  given_name?: string;
-  family_name?: string;
-  picture?: string;
-  iat: number;
-  exp: number;
 }
 
 const USERS_KEY = 'taskly_users_v1';
@@ -350,7 +335,7 @@ export function isSessionValid(session: unknown): session is AuthSession {
     !isValidEmail(s.email) ||
     typeof s.name !== 'string' ||
     !s.name ||
-    (s.provider !== 'password' && s.provider !== 'google') ||
+    s.provider !== 'password' ||
     typeof s.issuedAt !== 'number' ||
     typeof s.expiresAt !== 'number' ||
     typeof s.rememberMe !== 'boolean'
@@ -423,58 +408,4 @@ export function clearSession(): void {
   } catch {
     // ignore
   }
-}
-
-// --- Google ID Token JWT Decoder & Strict Claim Validator ---
-function decodeBase64Url(input: string): string {
-  const padded = input.replace(/-/g, '+').replace(/_/g, '/');
-  const padLen = (4 - (padded.length % 4)) % 4;
-  return atob(padded + '='.repeat(padLen));
-}
-
-export function decodeAndValidateGoogleJwt(
-  credential: string,
-  expectedClientId: string
-): { ok: true; payload: GoogleJwtPayload } | { ok: false; error: string } {
-  if (!credential || typeof credential !== 'string') {
-    return { ok: false, error: 'Missing Google ID token.' };
-  }
-  const parts = credential.split('.');
-  if (parts.length !== 3) {
-    return { ok: false, error: 'Invalid Google JWT structure.' };
-  }
-
-  let payload: Partial<GoogleJwtPayload>;
-  try {
-    payload = JSON.parse(decodeBase64Url(parts[1])) as Partial<GoogleJwtPayload>;
-  } catch {
-    return { ok: false, error: 'Could not decode Google ID token payload.' };
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const validIssuers = ['https://accounts.google.com', 'accounts.google.com'];
-
-  if (!payload.iss || !validIssuers.includes(payload.iss)) {
-    return { ok: false, error: 'Google token issuer (iss) verification failed.' };
-  }
-  if (!payload.aud || payload.aud !== expectedClientId) {
-    return { ok: false, error: 'Google token audience (aud) does not match this app Client ID.' };
-  }
-  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
-    return { ok: false, error: 'Google token has expired. Please sign in again.' };
-  }
-  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 120) {
-    return { ok: false, error: 'Google token issued-at (iat) timestamp is invalid.' };
-  }
-  if (!payload.sub || typeof payload.sub !== 'string') {
-    return { ok: false, error: 'Google account subject identifier (sub) is missing.' };
-  }
-  if (!payload.email || !isValidEmail(payload.email)) {
-    return { ok: false, error: 'Google account email is missing or invalid.' };
-  }
-  if (payload.email_verified !== true) {
-    return { ok: false, error: 'Your Google email address is not verified.' };
-  }
-
-  return { ok: true, payload: payload as GoogleJwtPayload };
 }

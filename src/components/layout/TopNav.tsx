@@ -372,7 +372,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu }) => {
                 </p>
                 {session && (
                   <p className="mt-1 inline-flex items-center rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-semibold text-[#16A34A]">
-                    {session.provider === 'google' ? 'Google Verified' : 'Local Verified Session'}
+                    Verified Session
                   </p>
                 )}
               </div>

@@ -38,7 +38,7 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10.5px] font-semibold text-[#16A34A]">
               <ShieldCheck className="h-3 w-3" />
-              {session.provider === 'google' ? 'Google' : 'Verified'}
+              Verified
             </span>
           </div>
         )}

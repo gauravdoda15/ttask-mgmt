@@ -158,9 +158,7 @@ export const SettingsPage: React.FC = () => {
                   <div className="flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
                     <ShieldCheck className="h-4 w-4 text-[#16A34A]" />
                     <span>
-                      {session?.provider === 'google'
-                        ? 'Signed in with verified Google account'
-                        : 'Signed in with local PBKDF2-hashed account'}
+                      Signed in with local PBKDF2-hashed account
                       {session?.expiresAt
                         ? ` · expires ${format(new Date(session.expiresAt), 'MMM d, h:mm a')}`
                         : ''}
